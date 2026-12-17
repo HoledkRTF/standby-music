@@ -6,6 +6,14 @@ export function useWakeLock(enabled: boolean = true) {
   const sentinelRef = useRef<any>(null);
 
   useEffect(() => {
+    const nativeHandler = (window as any)?.webkit?.messageHandlers?.standbyNative;
+    if (nativeHandler) {
+      nativeHandler.postMessage({ type: 'wakeLock', enabled });
+      return () => {
+        nativeHandler.postMessage({ type: 'wakeLock', enabled: false });
+      };
+    }
+
     if (!enabled || typeof navigator === 'undefined' || !('wakeLock' in navigator)) {
       return;
     }

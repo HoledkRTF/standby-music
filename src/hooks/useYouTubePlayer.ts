@@ -296,6 +296,20 @@ export function useYouTubePlayer(initialTracks: Track[] = []) {
     };
   }, [state.status, state.currentTrack]);
 
+  // Notify native iOS wrapper of playback state for Dynamic Island / background audio control
+  useEffect(() => {
+    const nativeHandler = (window as any)?.webkit?.messageHandlers?.standbyNative;
+    if (nativeHandler) {
+      nativeHandler.postMessage({
+        type: 'playbackState',
+        status: state.status,
+        track: state.currentTrack
+          ? { title: state.currentTrack.title, artist: state.currentTrack.artist }
+          : null,
+      });
+    }
+  }, [state.status, state.currentTrack]);
+
   return {
     state,
     playTrack,
