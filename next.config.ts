@@ -8,7 +8,7 @@ const nextConfig: NextConfig = {
         headers: [
           {
             key: 'X-App-Version',
-            value: '1.0.9-zenith-view',
+            value: '1.0.10-zenith-drowse',
           },
           {
             key: 'Permissions-Policy',

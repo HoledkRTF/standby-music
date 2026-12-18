@@ -25,6 +25,8 @@ interface StandByViewProps {
   onToggleCinemaMode?: () => void;
   onToggleFullscreen?: () => void;
   onToggleMute?: () => void;
+  sleepRemainingSeconds?: number;
+  onSetSleepTimer?: (minutes: number | null) => void;
   onExitStandBy: () => void;
 }
 
@@ -44,9 +46,14 @@ export const StandByView: React.FC<StandByViewProps> = ({
   onToggleCinemaMode,
   onToggleFullscreen,
   onToggleMute,
+  sleepRemainingSeconds = 0,
+  onSetSleepTimer,
   onExitStandBy,
 }) => {
   const [isLyricsOpen, setIsLyricsOpen] = useState(false);
+  const [showSleepMenu, setShowSleepMenu] = useState(false);
+  const sleepActive = sleepRemainingSeconds > 0;
+  const sleepLabel = `${Math.floor(sleepRemainingSeconds / 60)}:${String(sleepRemainingSeconds % 60).padStart(2, '0')}`;
   const [showControls, setShowControls] = useState(true);
   const hideTimerRef = useRef<NodeJS.Timeout | null>(null);
   const scrubberRef = useRef<HTMLDivElement>(null);
@@ -356,6 +363,51 @@ export const StandByView: React.FC<StandByViewProps> = ({
               {isPlaying && (
                 <div className="mr-auto">
                   <EqualizerBars isPlaying={true} isNightMode={isNightMode} />
+                </div>
+              )}
+              {/* Sleep Timer */}
+              {onSetSleepTimer && (
+                <div className="relative">
+                  <button
+                    onClick={() => setShowSleepMenu((prev) => !prev)}
+                    className={`flex items-center space-x-1 p-1 hover:text-white transition-opacity active:scale-95 ${
+                      sleepActive ? 'text-amber-300' : ''
+                    }`}
+                    title="Sleep Timer"
+                  >
+                    <svg className="w-5 h-5 fill-none stroke-current" viewBox="0 0 24 24">
+                      <circle cx="12" cy="13" r="8" strokeWidth={2} />
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v4l2.5 2.5M9 2h6" />
+                    </svg>
+                    {sleepActive && <span className="text-[11px] font-mono tabular-nums">{sleepLabel}</span>}
+                  </button>
+                  {showSleepMenu && (
+                    <div className="absolute right-0 top-full mt-2 z-40 w-32 rounded-2xl bg-black/85 backdrop-blur-xl border border-white/15 shadow-2xl p-1.5 space-y-0.5 text-xs text-white">
+                      {[15, 30, 60].map((mins) => (
+                        <button
+                          key={mins}
+                          onClick={() => {
+                            onSetSleepTimer(mins);
+                            setShowSleepMenu(false);
+                          }}
+                          className="w-full text-left px-3 py-2 rounded-xl hover:bg-white/15 active:scale-95 transition-all"
+                        >
+                          {mins} minutes
+                        </button>
+                      ))}
+                      {sleepActive && (
+                        <button
+                          onClick={() => {
+                            onSetSleepTimer(null);
+                            setShowSleepMenu(false);
+                          }}
+                          className="w-full text-left px-3 py-2 rounded-xl hover:bg-white/15 text-white/60 active:scale-95 transition-all border-t border-white/10 mt-1"
+                        >
+                          Turn off
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
               {/* Speaker Volume / Mute */}

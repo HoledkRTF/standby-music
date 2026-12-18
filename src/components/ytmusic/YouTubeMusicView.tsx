@@ -17,6 +17,8 @@ interface YouTubeMusicViewProps {
   onPlayPlaylist: (tracks: Track[], startIndex?: number) => void;
   onAddToQueue?: (track: Track) => void;
   onRemoveFromQueue?: (index: number) => void;
+  onMoveInQueue?: (from: number, to: number) => void;
+  onClearQueue?: () => void;
   onTogglePlay: () => void;
   onNextTrack?: () => void;
   onNext?: () => void;
@@ -37,6 +39,8 @@ export const YouTubeMusicView: React.FC<YouTubeMusicViewProps> = ({
   onPlayPlaylist,
   onAddToQueue,
   onRemoveFromQueue,
+  onMoveInQueue,
+  onClearQueue,
   onTogglePlay,
   onNextTrack,
   onNext,
@@ -47,6 +51,8 @@ export const YouTubeMusicView: React.FC<YouTubeMusicViewProps> = ({
   const handleNextTrack = onNextTrack || onNext || (() => {});
   const handleAddToQueue = onAddToQueue || (() => {});
   const handleRemoveFromQueue = onRemoveFromQueue || (() => {});
+  const handleMoveInQueue = onMoveInQueue || (() => {});
+  const handleClearQueue = onClearQueue || (() => {});
 
   const [activeTab, setActiveTab] = useState<TabType>('home');
   const [activeCategory, setActiveCategory] = useState<CategoryFilter>('all');
@@ -78,6 +84,7 @@ export const YouTubeMusicView: React.FC<YouTubeMusicViewProps> = ({
 
   const [selectedPlaylist, setSelectedPlaylist] = useState<Playlist | null>(null);
   const [showNewPlaylistModal, setShowNewPlaylistModal] = useState(false);
+  const [showQueue, setShowQueue] = useState(false);
 
   // User's custom or synced Quick Picks from real YouTube Music
   const [quickPicks, setQuickPicks] = useState<Track[]>(() => {
@@ -1282,6 +1289,24 @@ export const YouTubeMusicView: React.FC<YouTubeMusicViewProps> = ({
               <button
                 onClick={(e) => {
                   e.stopPropagation();
+                  setShowQueue(true);
+                }}
+                className="relative p-2 text-white/80 hover:text-white hover:scale-105 active:scale-90 transition-transform"
+                title="Queue"
+              >
+                <svg className="w-5 h-5 fill-none stroke-current" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h10M4 18h7" />
+                </svg>
+                {playerState.queue.length > 0 && (
+                  <span className="absolute -top-0.5 -right-0.5 min-w-[15px] h-[15px] px-1 rounded-full bg-red-600 text-[9px] font-bold text-white flex items-center justify-center">
+                    {playerState.queue.length}
+                  </span>
+                )}
+              </button>
+
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
                   handleNextTrack();
                 }}
                 className="p-2 text-white/80 hover:text-white hover:scale-105 active:scale-90 transition-transform"
@@ -1347,6 +1372,115 @@ export const YouTubeMusicView: React.FC<YouTubeMusicViewProps> = ({
           </button>
         </nav>
       </footer>
+
+      {/* Queue Panel */}
+      {showQueue && (
+        <div
+          onClick={() => setShowQueue(false)}
+          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-end sm:items-center justify-center p-3 sm:p-4 animate-fadeIn select-none"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-[#1c1c1e] w-full max-w-lg rounded-3xl border border-white/10 shadow-2xl max-h-[80dvh] flex flex-col overflow-hidden mb-[env(safe-area-inset-bottom,0px)]"
+          >
+            {/* Header */}
+            <div className="flex items-center justify-between border-b border-white/10 px-4 py-3 shrink-0">
+              <div>
+                <h2 className="text-base font-bold text-white leading-tight">Queue</h2>
+                <p className="text-[11px] text-white/50">
+                  {playerState.queue.length} {playerState.queue.length === 1 ? 'track' : 'tracks'} up next
+                </p>
+              </div>
+              <div className="flex items-center space-x-2">
+                <button
+                  onClick={handleClearQueue}
+                  disabled={playerState.queue.length === 0}
+                  className="px-3 py-1.5 rounded-full text-xs font-semibold bg-white/10 hover:bg-white/20 text-white disabled:opacity-40 active:scale-95 transition-all"
+                >
+                  Clear
+                </button>
+                <button
+                  onClick={() => setShowQueue(false)}
+                  className="p-1.5 text-white/50 hover:text-white rounded-full hover:bg-white/10 active:scale-95 transition-all"
+                >
+                  ✕
+                </button>
+              </div>
+            </div>
+
+            {/* List */}
+            <div className="flex-1 overflow-y-auto p-2 space-y-1">
+              {currentTrack && (
+                <div className="flex items-center space-x-3 p-2 rounded-2xl bg-white/10 border border-white/10">
+                  <div className="w-10 h-10 rounded-lg overflow-hidden shrink-0 bg-white/10">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={currentTrack.thumbnail} alt={currentTrack.title} className="w-full h-full object-cover" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-bold text-white truncate leading-tight">{currentTrack.title}</p>
+                    <p className="text-[11px] text-emerald-400 truncate mt-0.5 font-medium">Now playing</p>
+                  </div>
+                  {isPlaying && <EqualizerBars isPlaying={true} />}
+                </div>
+              )}
+
+              {playerState.queue.length === 0 ? (
+                <p className="text-center text-xs text-white/40 py-8">
+                  The queue is empty. Tap + on a track to add it.
+                </p>
+              ) : (
+                playerState.queue.map((track, index) => (
+                  <div
+                    key={`${track.id}-${index}`}
+                    className="flex items-center space-x-3 p-2 rounded-2xl hover:bg-white/5 transition-all"
+                  >
+                    <span className="w-4 text-center text-[11px] font-mono text-white/40 shrink-0">{index + 1}</span>
+                    <div className="w-10 h-10 rounded-lg overflow-hidden shrink-0 bg-white/10">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={track.thumbnail} alt={track.title} className="w-full h-full object-cover" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-semibold text-white truncate leading-tight">{track.title}</p>
+                      <p className="text-[11px] text-white/50 truncate mt-0.5">{track.artist}</p>
+                    </div>
+                    <div className="flex items-center shrink-0">
+                      <button
+                        onClick={() => handleMoveInQueue(index, index - 1)}
+                        disabled={index === 0}
+                        className="p-1.5 text-white/60 hover:text-white disabled:opacity-25 active:scale-90 transition-all"
+                        title="Move up"
+                      >
+                        <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                          <path d="M12 6l7 7h-4v5h-6v-5H5l7-7z" />
+                        </svg>
+                      </button>
+                      <button
+                        onClick={() => handleMoveInQueue(index, index + 1)}
+                        disabled={index === playerState.queue.length - 1}
+                        className="p-1.5 text-white/60 hover:text-white disabled:opacity-25 active:scale-90 transition-all"
+                        title="Move down"
+                      >
+                        <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                          <path d="M12 18l-7-7h4V6h6v5h4l-7 7z" />
+                        </svg>
+                      </button>
+                      <button
+                        onClick={() => handleRemoveFromQueue(index)}
+                        className="p-1.5 text-white/40 hover:text-red-400 active:scale-90 transition-all"
+                        title="Remove from queue"
+                      >
+                        <svg className="w-4 h-4 fill-none stroke-current" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Playlist Detail Modal */}
       {selectedPlaylist && (

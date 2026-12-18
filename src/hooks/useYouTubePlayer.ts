@@ -205,6 +205,20 @@ export function useYouTubePlayer(initialTracks: Track[] = []) {
     }));
   }, []);
 
+  const moveInQueue = useCallback((from: number, to: number) => {
+    setState((prev) => {
+      if (from < 0 || to < 0 || from >= prev.queue.length || to >= prev.queue.length) return prev;
+      const queue = [...prev.queue];
+      const [item] = queue.splice(from, 1);
+      queue.splice(to, 0, item);
+      return { ...prev, queue };
+    });
+  }, []);
+
+  const clearQueue = useCallback(() => {
+    setState((prev) => ({ ...prev, queue: [] }));
+  }, []);
+
   const togglePlay = useCallback(() => {
     if (!playerRef.current) return;
     if (state.status === 'playing') {
@@ -316,6 +330,8 @@ export function useYouTubePlayer(initialTracks: Track[] = []) {
     playPlaylist,
     addToQueue,
     removeFromQueue,
+    moveInQueue,
+    clearQueue,
     togglePlay,
     seekTo,
     nextTrack,

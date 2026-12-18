@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useYouTubePlayer } from '@/hooks/useYouTubePlayer';
 import { useOrientation } from '@/hooks/useOrientation';
 import { useWakeLock } from '@/hooks/useWakeLock';
@@ -18,6 +18,8 @@ export default function StandByMusicPage() {
   const [manualStandBy, setManualStandBy] = useState<boolean>(false);
   const [isNightMode, setIsNightMode] = useState<boolean>(false);
   const [isCinemaMode, setIsCinemaMode] = useState<boolean>(false);
+  const [sleepEndsAt, setSleepEndsAt] = useState<number | null>(null);
+  const [sleepRemaining, setSleepRemaining] = useState<number>(0);
 
   // Auto-refresh hook to ensure iOS Home Screen WebClip updates immediately
   usePwaUpdate();
@@ -28,6 +30,8 @@ export default function StandByMusicPage() {
     playPlaylist,
     addToQueue,
     removeFromQueue,
+    moveInQueue,
+    clearQueue,
     togglePlay,
     seekTo,
     nextTrack,
@@ -71,6 +75,37 @@ export default function StandByMusicPage() {
   // Screen wake lock during active playback
   const isPlaying = playerState.status === 'playing';
   useWakeLock(isPlaying && isStandByActive);
+
+  // Sleep timer: stop playback when the timer ends
+  const statusRef = useRef(playerState.status);
+  statusRef.current = playerState.status;
+  const togglePlayRef = useRef(togglePlay);
+  togglePlayRef.current = togglePlay;
+
+  const handleSetSleepTimer = (minutes: number | null) => {
+    if (minutes === null) {
+      setSleepEndsAt(null);
+      setSleepRemaining(0);
+      return;
+    }
+    setSleepEndsAt(Date.now() + minutes * 60 * 1000);
+    setSleepRemaining(minutes * 60);
+  };
+
+  useEffect(() => {
+    if (!sleepEndsAt) return;
+    const tick = () => {
+      const left = Math.max(0, Math.ceil((sleepEndsAt - Date.now()) / 1000));
+      setSleepRemaining(left);
+      if (left <= 0) {
+        setSleepEndsAt(null);
+        if (statusRef.current === 'playing') togglePlayRef.current();
+      }
+    };
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, [sleepEndsAt]);
 
   // Ambient dominant color from current thumbnail
   const palette = useDominantColor(playerState.currentTrack?.thumbnail);
@@ -153,6 +188,8 @@ export default function StandByMusicPage() {
           onToggleCinemaMode={() => setIsCinemaMode((prev) => !prev)}
           onToggleFullscreen={toggleFullscreen}
           onToggleMute={toggleMute}
+          sleepRemainingSeconds={sleepRemaining}
+          onSetSleepTimer={handleSetSleepTimer}
           onExitStandBy={handleExitStandBy}
         />
       ) : (
@@ -164,6 +201,8 @@ export default function StandByMusicPage() {
           onPlayPlaylist={playPlaylist}
           onAddToQueue={addToQueue}
           onRemoveFromQueue={removeFromQueue}
+          onMoveInQueue={moveInQueue}
+          onClearQueue={clearQueue}
           onTogglePlay={togglePlay}
           onNextTrack={nextTrack}
           onNext={nextTrack}
