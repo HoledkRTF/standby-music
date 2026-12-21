@@ -1,5 +1,6 @@
 ## Recent Codenames
-1. **zenith-drowse** (v1.0.10): Added a bedside sleep timer (15, 30, or 60 minutes) to StandBy that pauses playback when the timer ends, and a queue panel in the library with move up, move down, remove, and clear controls.
+1. **zenith-fade** (v1.0.11): The sleep timer now fades the volume down during the last 30 seconds before it pauses playback, then restores the volume. Fixed the StandBy landscape layout so the top icons wrap inside their column and the title, timestamps, and controls stay on screen.
+2. **zenith-drowse** (v1.0.10): Added a bedside sleep timer (15, 30, or 60 minutes) to StandBy that pauses playback when the timer ends, and a queue panel in the library with move up, move down, remove, and clear controls.
 2. **zenith-view** (Commit `ad898f7`, v1.0.9): Integrated YouTube player directly into in-viewport album art frame with opacity 1, eliminating invisible-media WebKit classification and suppressing iOS Dynamic Island Now Playing hijacking.
 2. **zenith-clean** (Commit `5110dd7`, v1.0.8): Suppressed Dynamic Island media session hijacking via HTTP Permissions-Policy `mediasession=()`, iframe allow restriction, and client-side mediaSession metadata purging.
 3. **zenith-native** (Commit `352fc5b`, v1.0.7): Pre-loaded authentic 12 YouTube Music playlists (259 tracks) for @HoledkRTF into default library with Mix queue initialization, purged legacy mock tracks, 30s auto-refresh polling, and full-cache-purge version badges.

@@ -340,7 +340,7 @@ export const StandByView: React.FC<StandByViewProps> = ({
       {/* Right Column: Apple StandBy Player Controls or Synced Lyrics */}
       <div
         className={`${
-          isLandscape ? 'flex-1 h-full max-h-[370px] pl-6 sm:pl-10 pr-1' : 'w-full max-w-md pt-4'
+          isLandscape ? 'flex-1 min-w-0 h-full max-h-[370px] pl-6 sm:pl-10 pr-1' : 'w-full max-w-md pt-4'
         } flex flex-col justify-between`}
       >
         {isLyricsOpen ? (
@@ -356,7 +356,7 @@ export const StandByView: React.FC<StandByViewProps> = ({
           <>
             {/* Top Row: Equalizer status, Volume, AirPlay/Fullscreen, Lyrics, Cinema, Night, Close */}
             <div
-              className={`flex items-center justify-end space-x-3.5 text-white/70 ${
+              className={`flex flex-wrap items-center justify-end gap-x-2 gap-y-1 sm:gap-x-3.5 text-white/70 ${
                 isNightMode ? 'text-red-400' : ''
               }`}
             >
@@ -530,7 +530,7 @@ export const StandByView: React.FC<StandByViewProps> = ({
               </p>
 
               {/* Solid Apple Transport Controls (Matching Image 2) */}
-              <div className="flex items-center justify-center space-x-10 sm:space-x-14 pt-4 sm:pt-6">
+              <div className="flex items-center justify-center gap-2 min-[700px]:gap-10 min-[900px]:gap-14 pt-4 sm:pt-6">
                 {/* Previous / Rewind (Solid ◀◀) */}
                 <button
                   onClick={onPrev}

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useYouTubePlayer } from '@/hooks/useYouTubePlayer';
 import { useOrientation } from '@/hooks/useOrientation';
 import { useWakeLock } from '@/hooks/useWakeLock';
@@ -38,6 +38,7 @@ export default function StandByMusicPage() {
     prevTrack,
     toggleShuffle,
     toggleRepeat,
+    setVolume,
     toggleMute,
     onPlayerReady,
     onPlayerStateChange,
@@ -76,18 +77,33 @@ export default function StandByMusicPage() {
   const isPlaying = playerState.status === 'playing';
   useWakeLock(isPlaying && isStandByActive);
 
-  // Sleep timer: stop playback when the timer ends
+  // Sleep timer: fade volume in the last 30 seconds, then stop playback
+  const SLEEP_FADE_MS = 30 * 1000;
   const statusRef = useRef(playerState.status);
   statusRef.current = playerState.status;
   const togglePlayRef = useRef(togglePlay);
   togglePlayRef.current = togglePlay;
+  const setVolumeRef = useRef(setVolume);
+  setVolumeRef.current = setVolume;
+  const fadeBaseRef = useRef<{ volume: number; isMuted: boolean } | null>(null);
+  const fadeAppliedRef = useRef(false);
+
+  const restoreFadeVolume = useCallback(() => {
+    if (fadeAppliedRef.current && fadeBaseRef.current && !fadeBaseRef.current.isMuted) {
+      setVolumeRef.current(fadeBaseRef.current.volume);
+    }
+    fadeAppliedRef.current = false;
+  }, []);
 
   const handleSetSleepTimer = (minutes: number | null) => {
+    restoreFadeVolume();
     if (minutes === null) {
       setSleepEndsAt(null);
       setSleepRemaining(0);
+      fadeBaseRef.current = null;
       return;
     }
+    fadeBaseRef.current = { volume: playerState.volume, isMuted: playerState.isMuted };
     setSleepEndsAt(Date.now() + minutes * 60 * 1000);
     setSleepRemaining(minutes * 60);
   };
@@ -95,17 +111,27 @@ export default function StandByMusicPage() {
   useEffect(() => {
     if (!sleepEndsAt) return;
     const tick = () => {
-      const left = Math.max(0, Math.ceil((sleepEndsAt - Date.now()) / 1000));
+      const remainingMs = sleepEndsAt - Date.now();
+      const left = Math.max(0, Math.ceil(remainingMs / 1000));
       setSleepRemaining(left);
+      if (remainingMs > 0 && remainingMs <= SLEEP_FADE_MS) {
+        const base = fadeBaseRef.current;
+        if (base && !base.isMuted && statusRef.current === 'playing') {
+          const target = Math.max(0, Math.round(base.volume * (remainingMs / SLEEP_FADE_MS)));
+          setVolumeRef.current(target);
+          fadeAppliedRef.current = true;
+        }
+      }
       if (left <= 0) {
         setSleepEndsAt(null);
         if (statusRef.current === 'playing') togglePlayRef.current();
+        restoreFadeVolume();
       }
     };
     tick();
     const id = setInterval(tick, 1000);
     return () => clearInterval(id);
-  }, [sleepEndsAt]);
+  }, [sleepEndsAt, restoreFadeVolume]);
 
   // Ambient dominant color from current thumbnail
   const palette = useDominantColor(playerState.currentTrack?.thumbnail);
